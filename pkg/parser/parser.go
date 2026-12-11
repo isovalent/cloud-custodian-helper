@@ -21,6 +21,7 @@ var resourceParsers = map[string]func(region string, content []byte) ([]dto.Reso
 	"eks": aws.ParseEKS,
 	"ec2": aws.ParseEC2,
 	"s3":  aws.ParseS3,
+	"ebs": aws.ParseEBS,
 	"gke": gcp.GKE,
 	"gce": gcp.GCE,
 	"arg": azure.RG,

@@ -18,7 +18,13 @@ func Clean(ctx context.Context, resourceFile string, tries int, retryInterval ti
 	if err := report.ReadFromFile(resourceFile); err != nil {
 		return err
 	}
-	if strings.ToLower(report.Type) != "eks" {
+	var deleteResources func(context.Context, []dto.Account, int, time.Duration) error
+	switch strings.ToLower(report.Type) {
+	case "eks":
+		deleteResources = aws.DeleteResources
+	case "ebs":
+		deleteResources = aws.DeleteUnattachedVolumes
+	default:
 		return errors.New("unsupported resource type")
 	}
 	logger.Info("preparing aws clients...")
@@ -26,7 +32,7 @@ func Clean(ctx context.Context, resourceFile string, tries int, retryInterval ti
 		return err
 	}
 	logger.Info("starting resources cleanup...")
-	if err := aws.DeleteResources(ctx, report.Accounts, tries, retryInterval); err != nil {
+	if err := deleteResources(ctx, report.Accounts, tries, retryInterval); err != nil {
 		return err
 	}
 	logger.Info("finished successful")

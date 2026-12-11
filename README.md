@@ -65,6 +65,29 @@ $ c7n-helper slack -r <resource-file> \
 $ c7n-helper clean -r <resource-file>
 ```
 
+Supported resource types: `eks` and `ebs`.
+
+  * `eks`: deletes the EKS cluster together with its VPC and related resources
+  * `ebs`: deletes the EBS volumes from given list. Example C7N policy for deleting unattached volumes:
+
+```yaml
+policies:
+  - name: ebs-unattached
+    resource: aws.ebs
+    filters:
+      - State: available
+      - type: value
+        key: CreateTime
+        value_type: age
+        op: greater-than
+        value: 7
+```
+
+```console
+$ c7n-helper parse -d <c7n-report-dir> -p ebs-unattached -t ebs -r ebs.json
+$ c7n-helper clean -r ebs.json
+```
+
 ## License
 
 Apache-2.0

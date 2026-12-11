@@ -109,6 +109,16 @@ func deleteVpcAndEks(ctx context.Context, clients *clients, vpcID, clusterName s
 		errs = multierr.Append(errs, err)
 	}
 
+	logger.Info("listing available ebs volumes")
+	volumes, err := listAvailableVolumes(ctx, clients.EC2, clusterName)
+	if err != nil {
+		return multierr.Append(errs, err)
+	}
+	logger.Infof("deleting ebs volumes: %d", len(volumes))
+	if err := deleteVolumes(ctx, clients.EC2, volumes); err != nil {
+		errs = multierr.Append(errs, err)
+	}
+
 	logger.Info("listing network acl")
 	acls, err := listNonDefaultNetworkAcls(ctx, clients.EC2, vpcID)
 	if err != nil {
