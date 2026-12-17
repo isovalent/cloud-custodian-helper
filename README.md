@@ -68,7 +68,33 @@ $ c7n-helper clean -r <resource-file>
 Supported resource types: `eks` and `ebs`.
 
   * `eks`: deletes the EKS cluster together with its VPC and related resources
-  * `ebs`: deletes the EBS volumes from given list. Example C7N policy for deleting unattached volumes:
+  * `ebs`: deletes the EBS volumes from given list. Each volume is checked again before deletion and skipped if it was attached since the report was made.
+
+`CreateTime` is the age of the volume, not how long it has been unattached, so a grace period needs a tag that records when each volume was detached. Example C7N policies, run on a schedule, to set and clear that tag:
+
+```yaml
+policies:
+  - name: ebs-tag-unattached
+    resource: aws.ebs
+    filters:
+      - State: available
+      - tag:c7n:unattached-since: absent
+    actions:
+      - type: tag
+        tags:
+          c7n:unattached-since: '{now}'
+
+  - name: ebs-untag-attached
+    resource: aws.ebs
+    filters:
+      - State: in-use
+      - tag:c7n:unattached-since: present
+    actions:
+      - type: remove-tag
+        tags: [ "c7n:unattached-since" ]
+```
+
+Example C7N policy for finding volumes unattached for more than 7 days:
 
 ```yaml
 policies:
@@ -76,8 +102,9 @@ policies:
     resource: aws.ebs
     filters:
       - State: available
+      - tag:c7n:unattached-since: present
       - type: value
-        key: CreateTime
+        key: tag:c7n:unattached-since
         value_type: age
         op: greater-than
         value: 7
